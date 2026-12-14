@@ -37,14 +37,14 @@ export function slugify(str: string): string {
 export function slugifyAuthor(name: string): string {
   const specialCharMap: Record<string, string> = {
     æ: "ae",
-    ß: "ss",
+    đ: "d",
+    ð: "d",
+    ı: "i",
+    ł: "l",
     ø: "o",
     œ: "oe",
-    ð: "d",
+    ß: "ss",
     þ: "th",
-    đ: "d",
-    ł: "l",
-    ı: "i",
   };
 
   return name
