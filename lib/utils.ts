@@ -32,13 +32,27 @@ export function slugify(str: string): string {
 /**
  * Normalizes and converts an author name into a clean, URL-friendly slug.
  * Handles diacritics / accents (e.g. "falk schröter" -> "falk-schroter").
+ * Also transliterates common Latin letters that do not decompose via NFD (e.g. "Ł" -> "l", "ß" -> "ss").
  */
 export function slugifyAuthor(name: string): string {
+  const specialCharMap: Record<string, string> = {
+    æ: "ae",
+    đ: "d",
+    ð: "d",
+    ı: "i",
+    ł: "l",
+    ø: "o",
+    œ: "oe",
+    ß: "ss",
+    þ: "th",
+  };
+
   return name
+    .trim()
+    .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
+    .replace(/[æßøœðþđłı]/g, (ch) => specialCharMap[ch] ?? ch)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

@@ -164,7 +164,6 @@ function ResourceFormContent({ initialData, mode = "create" }: ResourceFormProps
         );
         startTransition(() => {
           router.push(returnUrl);
-          router.refresh();
         });
         return;
       } else {
