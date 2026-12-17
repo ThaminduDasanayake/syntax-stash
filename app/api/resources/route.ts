@@ -11,8 +11,12 @@ export async function GET(request: NextRequest) {
       ? resources.map((r) => ({
           id: r.id,
           title: r.title,
+          author: r.author,
           category: r.category,
           description: r.description,
+          favicon: r.favicon,
+          github: r.github,
+          subtitle: r.subtitle,
           tags: r.tags,
           url: r.url,
         }))
