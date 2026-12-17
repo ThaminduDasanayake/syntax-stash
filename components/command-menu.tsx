@@ -208,6 +208,15 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                         )}
                       </div>
 
+                      {tool.subtitle && (
+                        <span className="text-muted-foreground block truncate font-mono text-xs leading-relaxed font-medium">
+                          <Highlight
+                            text={truncateWords(tool.subtitle, 15)}
+                            query={deferredSearch}
+                          />
+                        </span>
+                      )}
+
                       <div className="flex items-baseline gap-2">
                         <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
                           {tool.category} |
