@@ -1,10 +1,11 @@
 "use client";
 
-import { StarIcon, ToolboxIcon } from "@phosphor-icons/react";
+import { StarIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { CardIcon } from "@/components/card-icon";
+import { ResourceDialog } from "@/components/resource-dialog";
 import {
   Command,
   CommandDialog,
@@ -13,12 +14,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
+import { Dialog } from "@/components/ui/dialog";
 import { formatStarCount, getGitHubStars } from "@/lib/github";
-import { iconMap } from "@/lib/icons";
-import { internalTools } from "@/lib/tools-data";
-import { CommandMenuProps, isInternalTool, Resource, StashItem } from "@/types";
+import { CommandMenuProps, Resource } from "@/types";
+
+const MAX_RESOURCE_RESULTS = 50;
 
 function truncateWords(text: string = "", maxWords: number = 15) {
   if (!text) return "";
@@ -29,7 +30,24 @@ function truncateWords(text: string = "", maxWords: number = 15) {
   return text;
 }
 
-function Highlight({ query, text }: { text: string; query: string }) {
+function normalizeSearchText(parts: Array<string | undefined | null>): string {
+  return parts.filter(Boolean).join(" ").toLowerCase();
+}
+
+function matchesSearchWords(searchText: string, words: string[]): boolean {
+  if (words.length === 0) return true;
+  for (const word of words) {
+    if (!searchText.includes(word)) return false;
+  }
+  return true;
+}
+
+function tokenizeSearch(search: string): string[] {
+  const trimmed = search.toLowerCase().trim();
+  return trimmed ? trimmed.split(/\s+/) : [];
+}
+
+function Highlight({ query, text }: { query: string; text: string }) {
   if (!query || query.trim() === "") return <>{text}</>;
 
   // Escape special regex characters to prevent runtime crashes if a user types strings like "/" or "["
@@ -66,18 +84,31 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [resources, setResources] = useState<Resource[]>([]);
+  const [isLoadingResources, setIsLoadingResources] = useState(false);
+  const [activeResource, setActiveResource] = useState<Resource | null>(null);
 
   useEffect(() => {
     if (!open || resources.length > 0) return;
 
-    fetch("/api/resources?minimal=true")
+    const controller = new AbortController();
+    setIsLoadingResources(true);
+
+    fetch("/api/resources?minimal=true", { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
         if (data.resources && Array.isArray(data.resources)) {
           setResources(data.resources);
         }
       })
-      .catch((err) => console.error("Failed to load resources in command menu:", err));
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        console.error("Failed to load resources in command menu:", err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingResources(false);
+      });
+
+    return () => controller.abort();
   }, [open, resources.length]);
 
   // Register ⌘K / Ctrl+K
@@ -92,128 +123,159 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
     return () => document.removeEventListener("keydown", handler);
   }, [setOpenAction]);
 
-  function handleSelect(item: StashItem) {
+  // Precompute searchable text and stars once per resource load so keystrokes stay cheap.
+  const indexedResources = useMemo(
+    () =>
+      resources.map((resource) => ({
+        resource,
+        searchText: normalizeSearchText([
+          Array.isArray(resource.author) ? resource.author.join(" ") : resource.author,
+          resource.category,
+          resource.description,
+          resource.github,
+          resource.subtitle,
+          resource.tags?.join(" "),
+          resource.title,
+          resource.url,
+        ]),
+        stars: getGitHubStars(resource.github),
+      })),
+    [resources],
+  );
+
+  // Keep the input snappy while the (debounced) results update.
+  const deferredSearch = useDeferredValue(search);
+  const searchWords = useMemo(() => tokenizeSearch(deferredSearch), [deferredSearch]);
+
+  const matchedResources = useMemo(
+    () => indexedResources.filter((item) => matchesSearchWords(item.searchText, searchWords)),
+    [indexedResources, searchWords],
+  );
+
+  const visibleResources = useMemo(
+    () => matchedResources.slice(0, MAX_RESOURCE_RESULTS),
+    [matchedResources],
+  );
+
+  const showResourcesGroup = visibleResources.length > 0 || isLoadingResources;
+
+  function handleResourceSelect(resource: Resource) {
     setOpenAction(false);
-    if (isInternalTool(item)) {
-      router.push(`/tools/${item.slug}`);
-    } else if ("url" in item && item.url) {
-      window.open(item.url, "_blank", "noopener,noreferrer");
-    }
+    setActiveResource(resource);
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpenAction}>
-      <Command
-        filter={(value, search) => {
-          if (!search) return 1;
+    <>
+      <CommandDialog open={open} onOpenChange={setOpenAction}>
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="> Search Registry..."
+            value={search}
+            onValueChange={setSearch}
+          />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
 
-          // Normalize and tokenize the search input into distinct words
-          const searchWords = search.toLowerCase().trim().split(/\s+/);
-          const itemTargetText = value.toLowerCase();
+            {showResourcesGroup && (
+              <CommandGroup heading="Resources">
+                {isLoadingResources && resources.length === 0 ? (
+                  <CommandItem value="__loading_resources__" disabled>
+                    <span className="text-muted-foreground px-1 font-mono text-xs">
+                      Loading resources...
+                    </span>
+                  </CommandItem>
+                ) : (
+                  visibleResources.map(({ resource: tool, stars }) => (
+                    <CommandItem
+                      key={tool.url}
+                      value={`${tool.title} ${tool.description ?? ""} ${tool.category}${
+                        tool.author
+                          ? ` ${Array.isArray(tool.author) ? tool.author.join(" ") : tool.author}`
+                          : ""
+                      }`}
+                      onSelect={() => handleResourceSelect(tool)}
+                    >
+                      <CardIcon
+                        alt={tool.title}
+                        favicon={tool.favicon}
+                        iconBg={tool.iconBg}
+                        className="border-border flex h-10 w-10 shrink-0 items-center justify-center"
+                      />
+                      <div className="ml-1 flex min-w-0 flex-1 flex-col">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="text-foreground block truncate font-mono text-sm font-bold tracking-tight">
+                            <Highlight text={tool.title} query={deferredSearch} />
+                          </span>
+                          {stars !== null && (
+                            <span
+                              className="text-muted-foreground inline-flex shrink-0 items-center gap-1 font-mono text-[11px]"
+                              title={`${stars.toLocaleString()} GitHub stars`}
+                            >
+                              <StarIcon weight="fill" className="text-star size-3" />
+                              <span>{formatStarCount(stars)}</span>
+                            </span>
+                          )}
+                        </div>
 
-          // EVERY single typed word must be present as a continuous chunk somewhere in the item value
-          const isMatch = searchWords.every((word) => itemTargetText.includes(word));
+                        {tool.subtitle && (
+                          <span className="text-muted-foreground block truncate font-mono text-xs leading-relaxed font-medium">
+                            <Highlight
+                              text={truncateWords(tool.subtitle, 15)}
+                              query={deferredSearch}
+                            />
+                          </span>
+                        )}
 
-          return isMatch ? 1 : 0;
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
+                            {tool.category} |
+                          </span>
+                          {tool.url && (
+                            <span className="flex items-center truncate font-mono text-[10px] font-semibold">
+                              {tool.url}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
+                          <Highlight
+                            text={truncateWords(`${tool.description}`, 15)}
+                            query={deferredSearch}
+                          />
+                        </span>
+                      </div>
+                    </CommandItem>
+                  ))
+                )}
+                {matchedResources.length > visibleResources.length && (
+                  <div className="text-muted-foreground px-4 py-2 font-mono text-[11px]">
+                    Showing {visibleResources.length} of {matchedResources.length.toLocaleString()}{" "}
+                    matches — keep typing to narrow results.
+                  </div>
+                )}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </CommandDialog>
+
+      <Dialog
+        open={Boolean(activeResource)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setActiveResource(null);
         }}
       >
-        <CommandInput placeholder="> Search Registry..." value={search} onValueChange={setSearch} />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-
-          <CommandGroup heading="Inbuilt Tools">
-            {internalTools.map((tool) => {
-              const Icon = (tool.icon && iconMap[tool.icon]) || ToolboxIcon;
-              return (
-                <CommandItem
-                  key={tool.slug}
-                  value={`${tool.title} ${tool.description ?? ""}`}
-                  onSelect={() => handleSelect(tool)}
-                >
-                  {/* Structural Level Indentation Logic */}
-                  {"isSubItem" in tool && tool.isSubItem ? (
-                    <div className="border-muted-foreground/40 bg-background text-muted-foreground ml-4 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] border-dashed font-mono text-xs">
-                      &gt;
-                    </div>
-                  ) : (
-                    <div className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center border-2">
-                      <Icon weight="bold" className="size-5!" />
-                    </div>
-                  )}
-                  <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                    <span className="text-foreground mb-1 block text-sm font-bold tracking-tight uppercase">
-                      <Highlight text={tool.title} query={search} />
-                    </span>
-                    <span className="text-muted-foreground/80 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
-                      <Highlight text={truncateWords(tool.description, 15)} query={search} />
-                    </span>
-                  </div>
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-
-          <CommandSeparator />
-
-          <CommandGroup heading="Resources">
-            {resources.map((tool) => {
-              const stars = getGitHubStars(tool.github);
-
-              return (
-                <CommandItem
-                  key={tool.url}
-                  value={`${tool.title} ${tool.description ?? ""} ${tool.category}${
-                    tool.author
-                      ? ` ${Array.isArray(tool.author) ? tool.author.join(" ") : tool.author}`
-                      : ""
-                  }`}
-                  onSelect={() => handleSelect(tool)}
-                >
-                  {/* Structural Level Indentation Logic */}
-                  {"isSubItem" in tool && tool.isSubItem ? (
-                    <div className="border-muted-foreground/40 bg-background text-muted-foreground ml-4 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] border-dashed font-mono text-xs">
-                      &gt;
-                    </div>
-                  ) : (
-                    <CardIcon
-                      alt={tool.title}
-                      favicon={tool.favicon}
-                      className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center p-0.5!"
-                    />
-                  )}
-                  <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="text-foreground block truncate text-sm font-bold tracking-tight uppercase">
-                        <Highlight text={tool.title} query={search} />
-                      </span>
-                      {stars !== null && (
-                        <span
-                          className="text-muted-foreground inline-flex shrink-0 items-center gap-1 font-mono text-[11px]"
-                          title={`${stars.toLocaleString()} GitHub stars`}
-                        >
-                          <StarIcon weight="fill" className="text-star size-3" />
-                          <span>{formatStarCount(stars)}</span>
-                        </span>
-                      )}
-                    </div>
-                    {tool.url && (
-                      <span className="block truncate font-mono text-[10px] font-semibold">
-                        {tool.url}
-                      </span>
-                    )}
-                    <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
-                      <Highlight
-                        text={truncateWords(`[ ${tool.category} ] // ${tool.description}`, 15)}
-                        query={search}
-                      />
-                    </span>
-                  </div>
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </CommandDialog>
+        {activeResource && (
+          <ResourceDialog
+            key={activeResource.url || activeResource.title}
+            resource={activeResource}
+            originRect={null}
+            onTagClickAction={(tag) => {
+              setActiveResource(null);
+              router.push(`/?tag=${encodeURIComponent(tag)}`);
+            }}
+          />
+        )}
+      </Dialog>
+    </>
   );
 }

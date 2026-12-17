@@ -24,7 +24,7 @@ import { LabelSelect } from "@/components/ui/label-select";
 import { LabelTextarea } from "@/components/ui/label-textarea";
 import { useCategories } from "@/hooks/use-categories";
 import { DetectedFieldUpdates, DuplicateNoticeState } from "@/hooks/use-metadata-scanner";
-import { isValidHttpUrl } from "@/lib/utils";
+import { isValidHttpUrl, parseAuthors } from "@/lib/utils";
 
 export interface ResourceFormData {
   authorBlog?: string | null;
@@ -413,8 +413,13 @@ export function ResourceFormFields({
         initialData={createAuthorInitialData}
         initialName={createAuthorInitialData.name || ""}
         onCreated={(newAuthor) => {
-          onChange("authorName", newAuthor.name);
-          onChange("authorId", newAuthor.id);
+          const existing = parseAuthors(values.authorName);
+          const alreadySelected = existing.some(
+            (name) => name.toLowerCase() === newAuthor.name.trim().toLowerCase(),
+          );
+          const nextNames = alreadySelected ? existing : [...existing, newAuthor.name.trim()];
+          onChange("authorName", nextNames.join(", "));
+          onChange("authorId", nextNames.length === 1 ? newAuthor.id : null);
           onChange("authorBlog", newAuthor.blog || values.authorBlog || "");
           onChange("authorGithub", newAuthor.github || values.authorGithub || "");
           onChange("authorLinkedin", newAuthor.linkedin || values.authorLinkedin || "");

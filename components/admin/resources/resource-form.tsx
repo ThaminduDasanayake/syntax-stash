@@ -8,8 +8,8 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import React, { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
@@ -42,13 +42,15 @@ const RESOURCE_FIELD_LABELS: Record<string, string> = {
 interface ResourceFormProps {
   initialData?: Partial<ResourceItem> | null;
   mode?: "create" | "edit";
+  returnUrl?: string;
 }
 
-function ResourceFormContent({ initialData, mode = "create" }: ResourceFormProps) {
+function ResourceFormContent({
+  initialData,
+  mode = "create",
+  returnUrl = "/admin/resources",
+}: ResourceFormProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const searchString = searchParams.toString();
-  const returnUrl = `/admin/resources${searchString ? `?${searchString}` : ""}`;
 
   const isEdit = mode === "edit" || Boolean(initialData?.id);
   const { categoryOptions } = useCategories();
@@ -353,18 +355,5 @@ function ResourceFormContent({ initialData, mode = "create" }: ResourceFormProps
 }
 
 export function ResourceForm(props: ResourceFormProps) {
-  return (
-    <Suspense
-      fallback={
-        <div className="border-line flex h-64 items-center justify-center border-[1.5px] p-8 font-sans text-xs">
-          <div className="text-muted-foreground flex items-center gap-2">
-            <CircleNotchIcon className="size-4 animate-spin" />
-            <span>Loading editor...</span>
-          </div>
-        </div>
-      }
-    >
-      <ResourceFormContent {...props} />
-    </Suspense>
-  );
+  return <ResourceFormContent {...props} />;
 }
