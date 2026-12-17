@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ResourceForm } from "@/components/admin/resources/resource-form";
 import { db } from "@/lib/db";
 import { author, category, resource, resourceAuthor, resourceTag, tag } from "@/lib/db/schema";
+import { searchParamsToQuery } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Edit Resource — Syntax Stash Admin",
@@ -16,9 +17,10 @@ export const metadata: Metadata = {
 
 interface EditPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function EditResourcePage({ params }: EditPageProps) {
+export default async function EditResourcePage({ params, searchParams }: EditPageProps) {
   const { id } = await params;
 
   const rows = await db
@@ -80,5 +82,13 @@ export default async function EditResourcePage({ params }: EditPageProps) {
     updatedAt: first.updatedAt.toISOString(),
   };
 
-  return <ResourceForm initialData={initialData} mode="edit" />;
+  const query = searchParamsToQuery(await searchParams);
+
+  return (
+    <ResourceForm
+      initialData={initialData}
+      mode="edit"
+      returnUrl={`/admin/resources${query ? `?${query}` : ""}`}
+    />
+  );
 }
