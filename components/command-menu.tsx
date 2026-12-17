@@ -1,7 +1,6 @@
 "use client";
 
-import { StarIcon, ToolboxIcon } from "@phosphor-icons/react";
-import { useRouter } from "next/navigation";
+import { StarIcon } from "@phosphor-icons/react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { CardIcon } from "@/components/card-icon";
@@ -13,12 +12,9 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { formatStarCount, getGitHubStars } from "@/lib/github";
-import { iconMap } from "@/lib/icons";
-import { internalTools } from "@/lib/tools-data";
-import { CommandMenuProps, InternalTool, isInternalTool, Resource, StashItem } from "@/types";
+import { CommandMenuProps, Resource } from "@/types";
 
 const MAX_RESOURCE_RESULTS = 50;
 
@@ -47,13 +43,6 @@ function tokenizeSearch(search: string): string[] {
   const trimmed = search.toLowerCase().trim();
   return trimmed ? trimmed.split(/\s+/) : [];
 }
-
-const INDEXED_TOOLS: Array<{ searchText: string; tool: InternalTool }> = internalTools.map(
-  (tool) => ({
-    searchText: normalizeSearchText([tool.description, tool.title]),
-    tool,
-  }),
-);
 
 function Highlight({ query, text }: { query: string; text: string }) {
   if (!query || query.trim() === "") return <>{text}</>;
@@ -89,7 +78,6 @@ function Highlight({ query, text }: { query: string; text: string }) {
 }
 
 export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
-  const router = useRouter();
   const [search, setSearch] = useState("");
   const [resources, setResources] = useState<Resource[]>([]);
   const [isLoadingResources, setIsLoadingResources] = useState(false);
@@ -150,11 +138,6 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
   const deferredSearch = useDeferredValue(search);
   const searchWords = useMemo(() => tokenizeSearch(deferredSearch), [deferredSearch]);
 
-  const filteredTools = useMemo(
-    () => INDEXED_TOOLS.filter((item) => matchesSearchWords(item.searchText, searchWords)),
-    [searchWords],
-  );
-
   const matchedResources = useMemo(
     () => indexedResources.filter((item) => matchesSearchWords(item.searchText, searchWords)),
     [indexedResources, searchWords],
@@ -165,14 +148,11 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
     [matchedResources],
   );
 
-  const showToolsGroup = filteredTools.length > 0;
   const showResourcesGroup = visibleResources.length > 0 || isLoadingResources;
 
-  function handleSelect(item: StashItem) {
+  function handleSelect(item: Resource) {
     setOpenAction(false);
-    if (isInternalTool(item)) {
-      router.push(`/tools/${item.slug}`);
-    } else if ("url" in item && item.url) {
+    if (item.url) {
       window.open(item.url, "_blank", "noopener,noreferrer");
     }
   }
@@ -183,45 +163,6 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
         <CommandInput placeholder="> Search Registry..." value={search} onValueChange={setSearch} />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
-
-          {showToolsGroup && (
-            <CommandGroup heading="Inbuilt Tools">
-              {filteredTools.map(({ tool }) => {
-                const Icon = (tool.icon && iconMap[tool.icon]) || ToolboxIcon;
-                return (
-                  <CommandItem
-                    key={tool.slug}
-                    value={`${tool.title} ${tool.description ?? ""}`}
-                    onSelect={() => handleSelect(tool)}
-                  >
-                    {/* Structural Level Indentation Logic */}
-                    {"isSubItem" in tool && tool.isSubItem ? (
-                      <div className="border-muted-foreground/40 bg-background text-muted-foreground ml-4 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] border-dashed font-mono text-xs">
-                        &gt;
-                      </div>
-                    ) : (
-                      <div className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center border-2">
-                        <Icon weight="bold" className="size-5!" />
-                      </div>
-                    )}
-                    <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                      <span className="text-foreground mb-1 block font-mono text-sm font-bold tracking-tight">
-                        <Highlight text={tool.title} query={deferredSearch} />
-                      </span>
-                      <span className="text-muted-foreground/80 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
-                        <Highlight
-                          text={truncateWords(tool.description, 15)}
-                          query={deferredSearch}
-                        />
-                      </span>
-                    </div>
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          )}
-
-          {showToolsGroup && showResourcesGroup && <CommandSeparator />}
 
           {showResourcesGroup && (
             <CommandGroup heading="Resources">
@@ -242,18 +183,11 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                     }`}
                     onSelect={() => handleSelect(tool)}
                   >
-                    {/* Structural Level Indentation Logic */}
-                    {"isSubItem" in tool && tool.isSubItem ? (
-                      <div className="border-muted-foreground/40 bg-background text-muted-foreground ml-4 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] border-dashed font-mono text-xs">
-                        &gt;
-                      </div>
-                    ) : (
-                      <CardIcon
-                        alt={tool.title}
-                        favicon={tool.favicon}
-                        className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center p-0.5!"
-                      />
-                    )}
+                    <CardIcon
+                      alt={tool.title}
+                      favicon={tool.favicon}
+                      className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center p-0.5!"
+                    />
                     <div className="ml-1 flex min-w-0 flex-1 flex-col">
                       <div className="mb-1 flex items-center justify-between gap-2">
                         <span className="text-foreground block truncate font-mono text-sm font-bold tracking-tight">
