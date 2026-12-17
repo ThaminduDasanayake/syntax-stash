@@ -18,7 +18,5 @@ interface NewResourcePageProps {
 export default async function NewResourcePage({ searchParams }: NewResourcePageProps) {
   const query = searchParamsToQuery(await searchParams);
 
-  return (
-    <ResourceForm mode="create" returnUrl={`/admin/resources${query ? `?${query}` : ""}`} />
-  );
+  return <ResourceForm mode="create" returnUrl={`/admin/resources${query ? `?${query}` : ""}`} />;
 }
