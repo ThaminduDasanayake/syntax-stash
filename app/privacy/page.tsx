@@ -48,9 +48,9 @@ export default function PrivacyPolicyPage() {
             </div>
             <div className="text-muted-foreground space-y-3 pl-10 font-mono text-sm leading-relaxed">
               <p>
-                <strong className="text-foreground">{siteConfig.name}</strong> is an open-source,
-                community-driven directory of developer tools, resources, and client-side utilities.
-                We believe in zero surveillance, no hidden trackers, and minimal data collection.
+                <strong className="text-foreground">{siteConfig.name}</strong> is a curated
+                directory of developer tools, resources, and client-side utilities. We believe in
+                zero surveillance, no hidden trackers, and minimal data collection.
               </p>
               <p>
                 We do not sell, rent, monetize, or trade your personal information to data brokers,
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <div>
-                <h3 className="text-foreground font-bold">B. User-Generated Contributions</h3>
+                <h3 className="text-foreground font-bold">B. Submitted Content</h3>
                 <p className="mt-1">
                   When you interact with the platform, we store data you intentionally create:
                 </p>
@@ -95,7 +95,7 @@ export default function PrivacyPolicyPage() {
                   <li>
                     Tool and resource submissions (titles, descriptions, URLs, tags, author details)
                   </li>
-                  <li>Review logs and submission status for contributor submissions</li>
+                  <li>Review logs and submission status for submitted resources</li>
                 </ul>
               </div>
 
@@ -230,15 +230,6 @@ export default function PrivacyPolicyPage() {
                     className="text-primary hover:text-foreground underline"
                   >
                     {siteConfig.author.email}
-                  </a>{" "}
-                  or open an issue on{" "}
-                  <a
-                    href={siteConfig.links.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:text-foreground underline"
-                  >
-                    GitHub
                   </a>
                   .
                 </li>

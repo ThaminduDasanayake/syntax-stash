@@ -2,7 +2,7 @@
 
 > A curated reference manual and interactive workbench for modern web development.
 
-**[syntax-stash.vercel.app](https://syntax-stash.vercel.app)** brings together client-side developer utilities, formatters, studios, and curated web resources wrapped in a modern neo-brutalist interface.
+**[syntax-stash.vercel.app](https://syntax-stash.vercel.app)** brings together client-side developer utilities, formatters, studios, and a handpicked collection of web resources wrapped in a modern neo-brutalist interface.
 
 ---
 
@@ -23,52 +23,6 @@
 - **Database & ORM**: [Neon Postgres](https://neon.tech) & [Drizzle ORM](https://orm.drizzle.team)
 - **Auth**: [Better Auth](https://better-auth.com)
 - **Icons**: [Phosphor Icons](https://phosphoricons.com)
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/ThaminduDasanayake/syntax-stash.git
-cd syntax-stash
-npm install
-```
-
-### 2. Run Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-### 3. Build & Check
-
-```bash
-npm run build         # Build for production
-npm run lint          # Run ESLint check
-npm run format:check  # Check code formatting
-```
-
----
-
-## 🤝 Contributing
-
-Contributions, bug reports, and tool or resource submissions are welcome!
-
-1. Fork the repository.
-2. Create your branch (`git checkout -b feature/new-tool`).
-3. Commit your changes (`git commit -m 'Add new tool'`).
-4. Push to your branch (`git push origin feature/new-tool`).
-5. Open a Pull Request.
-
----
-
-## 📄 License
-
-Distributed under the **MIT License**.
 
 ---
 

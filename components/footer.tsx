@@ -20,13 +20,13 @@ export default function Footer() {
           <div className="flex max-w-2xl flex-col gap-3">
             <div className="flex flex-col items-start gap-2">
               <h3 className="text-paper font-mono text-xl font-bold tracking-tight sm:text-2xl">
-                OPEN SOURCE DEVELOPER UTILITIES.
+                CURATED DEVELOPER RESOURCES.
               </h3>
               <p className="text-ink-faint font-mono text-xs leading-relaxed">
                 {siteConfig.description}
               </p>
               <span className="mt-1 font-mono text-[11px] font-bold tracking-widest uppercase">
-                NO TRACKERS · NO ADS · 100% OPEN SOURCE
+                NO TRACKERS · NO ADS · CURATED WITH CARE
               </span>
             </div>
           </div>
@@ -42,18 +42,6 @@ export default function Footer() {
                 className="group flex gap-1 transition-colors"
               >
                 [ GitHub
-                <span className="transition-transform group-hover:-translate-y-0.5">
-                  <ArrowUpRightIcon weight="bold" />
-                </span>
-                ]
-              </a>
-              <a
-                href={`${siteConfig.links.github}/blob/main/CONTRIBUTING.md`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex gap-1 transition-colors"
-              >
-                [ Contribute
                 <span className="transition-transform group-hover:-translate-y-0.5">
                   <ArrowUpRightIcon weight="bold" />
                 </span>
