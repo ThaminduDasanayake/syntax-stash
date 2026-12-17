@@ -190,7 +190,8 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                     <CardIcon
                       alt={tool.title}
                       favicon={tool.favicon}
-                      className="border-border bg-background flex h-10 w-10 shrink-0 items-center justify-center p-0.5!"
+                      iconBg={tool.iconBg}
+                      className="border-border flex h-10 w-10 shrink-0 items-center justify-center"
                     />
                     <div className="ml-1 flex min-w-0 flex-1 flex-col">
                       <div className="mb-1 flex items-center justify-between gap-2">

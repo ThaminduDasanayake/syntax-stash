@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
           description: r.description,
           favicon: r.favicon,
           github: r.github,
+          iconBg: r.iconBg,
           subtitle: r.subtitle,
           tags: r.tags,
           url: r.url,
