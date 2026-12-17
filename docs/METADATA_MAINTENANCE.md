@@ -18,8 +18,6 @@ syntax-stash/
 │   ├── robots.ts               # Crawler rules (/robots.txt)
 │   ├── manifest.ts             # Web App Manifest (/manifest.webmanifest)
 │   ├── opengraph-image.tsx     # Dynamic Edge social banner generator
-│   ├── changelog/
-│   │   └── page.tsx            # Changelog page (/changelog)
 │   ├── tools/[slug]/
 │   │   └── page.tsx            # Dynamic tool metadata generator
 │   └── resources/[slug]/
@@ -42,8 +40,7 @@ export const siteConfig = {
   name: "syntax-stash",
   shortName: "SyntaxStash",
   title: "syntax-stash — Curated Developer Tools & Resources",
-  description:
-    "A curated, open-source stash of developer tools, utilities, generators, and resources.",
+  description: "A curated stash of developer tools, utilities, generators, and resources.",
   url: process.env.NEXT_PUBLIC_APP_URL || "https://syntax-stash.vercel.app", // <--- Production URL
   author: {
     name: "Thamindu Dasanayake",

@@ -3,7 +3,6 @@
 import {
   ArrowUpRightIcon,
   BookmarksSimpleIcon,
-  ClockCounterClockwiseIcon,
   InfoIcon,
   MagnifyingGlassIcon,
   ShieldCheckIcon,
@@ -161,15 +160,6 @@ export function UserMenu({ onSearchOpenAction }: UserMenuProps) {
             >
               <UsersIcon weight="bold" className="text-muted-foreground size-4" />
               Authors
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link
-              href="/changelog"
-              className="flex w-full cursor-pointer items-center gap-2 py-1.5 font-medium"
-            >
-              <ClockCounterClockwiseIcon weight="bold" className="text-muted-foreground size-4" />
-              Changelog
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
