@@ -1,9 +1,11 @@
 "use client";
 
 import { StarIcon } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { CardIcon } from "@/components/card-icon";
+import { ResourceDialog } from "@/components/resource-dialog";
 import {
   Command,
   CommandDialog,
@@ -13,6 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Dialog } from "@/components/ui/dialog";
 import { formatStarCount, getGitHubStars } from "@/lib/github";
 import { CommandMenuProps, Resource } from "@/types";
 
@@ -78,9 +81,11 @@ function Highlight({ query, text }: { query: string; text: string }) {
 }
 
 export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [resources, setResources] = useState<Resource[]>([]);
   const [isLoadingResources, setIsLoadingResources] = useState(false);
+  const [activeResource, setActiveResource] = useState<Resource | null>(null);
 
   useEffect(() => {
     if (!open || resources.length > 0) return;
@@ -154,100 +159,123 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
 
   const showResourcesGroup = visibleResources.length > 0 || isLoadingResources;
 
-  function handleSelect(item: Resource) {
+  function handleResourceSelect(resource: Resource) {
     setOpenAction(false);
-    if (item.url) {
-      window.open(item.url, "_blank", "noopener,noreferrer");
-    }
+    setActiveResource(resource);
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpenAction}>
-      <Command shouldFilter={false}>
-        <CommandInput placeholder="> Search Registry..." value={search} onValueChange={setSearch} />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
+    <>
+      <CommandDialog open={open} onOpenChange={setOpenAction}>
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="> Search Registry..."
+            value={search}
+            onValueChange={setSearch}
+          />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
 
-          {showResourcesGroup && (
-            <CommandGroup heading="Resources">
-              {isLoadingResources && resources.length === 0 ? (
-                <CommandItem value="__loading_resources__" disabled>
-                  <span className="text-muted-foreground px-1 font-mono text-xs">
-                    Loading resources...
-                  </span>
-                </CommandItem>
-              ) : (
-                visibleResources.map(({ resource: tool, stars }) => (
-                  <CommandItem
-                    key={tool.url}
-                    value={`${tool.title} ${tool.description ?? ""} ${tool.category}${
-                      tool.author
-                        ? ` ${Array.isArray(tool.author) ? tool.author.join(" ") : tool.author}`
-                        : ""
-                    }`}
-                    onSelect={() => handleSelect(tool)}
-                  >
-                    <CardIcon
-                      alt={tool.title}
-                      favicon={tool.favicon}
-                      iconBg={tool.iconBg}
-                      className="border-border flex h-10 w-10 shrink-0 items-center justify-center"
-                    />
-                    <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                      <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="text-foreground block truncate font-mono text-sm font-bold tracking-tight">
-                          <Highlight text={tool.title} query={deferredSearch} />
-                        </span>
-                        {stars !== null && (
-                          <span
-                            className="text-muted-foreground inline-flex shrink-0 items-center gap-1 font-mono text-[11px]"
-                            title={`${stars.toLocaleString()} GitHub stars`}
-                          >
-                            <StarIcon weight="fill" className="text-star size-3" />
-                            <span>{formatStarCount(stars)}</span>
+            {showResourcesGroup && (
+              <CommandGroup heading="Resources">
+                {isLoadingResources && resources.length === 0 ? (
+                  <CommandItem value="__loading_resources__" disabled>
+                    <span className="text-muted-foreground px-1 font-mono text-xs">
+                      Loading resources...
+                    </span>
+                  </CommandItem>
+                ) : (
+                  visibleResources.map(({ resource: tool, stars }) => (
+                    <CommandItem
+                      key={tool.url}
+                      value={`${tool.title} ${tool.description ?? ""} ${tool.category}${
+                        tool.author
+                          ? ` ${Array.isArray(tool.author) ? tool.author.join(" ") : tool.author}`
+                          : ""
+                      }`}
+                      onSelect={() => handleResourceSelect(tool)}
+                    >
+                      <CardIcon
+                        alt={tool.title}
+                        favicon={tool.favicon}
+                        iconBg={tool.iconBg}
+                        className="border-border flex h-10 w-10 shrink-0 items-center justify-center"
+                      />
+                      <div className="ml-1 flex min-w-0 flex-1 flex-col">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="text-foreground block truncate font-mono text-sm font-bold tracking-tight">
+                            <Highlight text={tool.title} query={deferredSearch} />
+                          </span>
+                          {stars !== null && (
+                            <span
+                              className="text-muted-foreground inline-flex shrink-0 items-center gap-1 font-mono text-[11px]"
+                              title={`${stars.toLocaleString()} GitHub stars`}
+                            >
+                              <StarIcon weight="fill" className="text-star size-3" />
+                              <span>{formatStarCount(stars)}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {tool.subtitle && (
+                          <span className="text-muted-foreground block truncate font-mono text-xs leading-relaxed font-medium">
+                            <Highlight
+                              text={truncateWords(tool.subtitle, 15)}
+                              query={deferredSearch}
+                            />
                           </span>
                         )}
-                      </div>
 
-                      {tool.subtitle && (
-                        <span className="text-muted-foreground block truncate font-mono text-xs leading-relaxed font-medium">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
+                            {tool.category} |
+                          </span>
+                          {tool.url && (
+                            <span className="flex items-center truncate font-mono text-[10px] font-semibold">
+                              {tool.url}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
                           <Highlight
-                            text={truncateWords(tool.subtitle, 15)}
+                            text={truncateWords(`${tool.description}`, 15)}
                             query={deferredSearch}
                           />
                         </span>
-                      )}
-
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
-                          {tool.category} |
-                        </span>
-                        {tool.url && (
-                          <span className="flex items-center truncate font-mono text-[10px] font-semibold">
-                            {tool.url}
-                          </span>
-                        )}
                       </div>
-                      <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
-                        <Highlight
-                          text={truncateWords(`${tool.description}`, 15)}
-                          query={deferredSearch}
-                        />
-                      </span>
-                    </div>
-                  </CommandItem>
-                ))
-              )}
-              {matchedResources.length > visibleResources.length && (
-                <div className="text-muted-foreground px-4 py-2 font-mono text-[11px]">
-                  Showing {visibleResources.length} of {matchedResources.length.toLocaleString()}{" "}
-                  matches — keep typing to narrow results.
-                </div>
-              )}
-            </CommandGroup>
-          )}
-        </CommandList>
-      </Command>
-    </CommandDialog>
+                    </CommandItem>
+                  ))
+                )}
+                {matchedResources.length > visibleResources.length && (
+                  <div className="text-muted-foreground px-4 py-2 font-mono text-[11px]">
+                    Showing {visibleResources.length} of {matchedResources.length.toLocaleString()}{" "}
+                    matches — keep typing to narrow results.
+                  </div>
+                )}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </CommandDialog>
+
+      <Dialog
+        open={Boolean(activeResource)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setActiveResource(null);
+        }}
+      >
+        {activeResource && (
+          <ResourceDialog
+            key={activeResource.url || activeResource.title}
+            resource={activeResource}
+            originRect={null}
+            onTagClickAction={(tag) => {
+              setActiveResource(null);
+              router.push(`/?tag=${encodeURIComponent(tag)}`);
+            }}
+          />
+        )}
+      </Dialog>
+    </>
   );
 }

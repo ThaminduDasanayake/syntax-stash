@@ -65,6 +65,21 @@ export function ResourceDialog({
   }, [allResources]);
 
   const resourcePool = allResources && allResources.length > 0 ? allResources : fetchedResources;
+
+  // If opened with a lightweight resource (e.g. from global search), upgrade it
+  // to the full record once the complete pool is available.
+  useEffect(() => {
+    if (resourcePool.length === 0) return;
+    const fullResource = resourcePool.find(
+      (item) =>
+        (activeTool.id && item.id === activeTool.id) ||
+        (activeTool.url && item.url === activeTool.url),
+    );
+    if (fullResource && fullResource !== activeTool) {
+      setActiveTool(fullResource);
+    }
+  }, [activeTool, resourcePool]);
+
   const currentOg = activeTool.ogImage?.trim() || "";
   const [ogState, setOgState] = useState<{ directFallback: boolean; error: boolean; url: string }>({
     directFallback: false,
