@@ -205,7 +205,7 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                       </div>
                     )}
                     <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                      <span className="text-foreground mb-1 block text-sm font-bold tracking-tight uppercase">
+                      <span className="text-foreground mb-1 block font-mono text-sm font-bold tracking-tight">
                         <Highlight text={tool.title} query={deferredSearch} />
                       </span>
                       <span className="text-muted-foreground/80 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
@@ -256,7 +256,7 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                     )}
                     <div className="ml-1 flex min-w-0 flex-1 flex-col">
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="text-foreground block truncate text-sm font-bold tracking-tight uppercase">
+                        <span className="text-foreground block truncate font-mono text-sm font-bold tracking-tight">
                           <Highlight text={tool.title} query={deferredSearch} />
                         </span>
                         {stars !== null && (
@@ -269,14 +269,20 @@ export default function CommandMenu({ open, setOpenAction }: CommandMenuProps) {
                           </span>
                         )}
                       </div>
-                      {tool.url && (
-                        <span className="block truncate font-mono text-[10px] font-semibold">
-                          {tool.url}
+
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
+                          {tool.category} |
                         </span>
-                      )}
+                        {tool.url && (
+                          <span className="flex items-center truncate font-mono text-[10px] font-semibold">
+                            {tool.url}
+                          </span>
+                        )}
+                      </div>
                       <span className="text-muted-foreground/80 mt-1 block font-mono text-xs leading-relaxed font-medium whitespace-normal">
                         <Highlight
-                          text={truncateWords(`[ ${tool.category} ] // ${tool.description}`, 15)}
+                          text={truncateWords(`${tool.description}`, 15)}
                           query={deferredSearch}
                         />
                       </span>
