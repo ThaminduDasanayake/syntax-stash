@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "About",
   alternates: { canonical: "/about" },
   description:
-    "Learn about the story, philosophy, and open-source mission behind Syntax Stash — a distraction-free developer toolbelt.",
+    "Learn about the story, philosophy, and curation approach behind Syntax Stash — a distraction-free developer reference library.",
 };
 
 export default function AboutPage() {
@@ -25,9 +25,9 @@ export default function AboutPage() {
             <em>developers</em>.
           </h1>
           <p className="hero-sub mx-auto mb-4 max-w-2xl text-center">
-            Syntax Stash is a distraction-free, open-source toolbelt for modern web development. It
-            was built to solve the fragmentation of finding good tools and resources in a rapidly
-            evolving ecosystem.
+            Syntax Stash is a distraction-free, curated library of developer tools and resources for
+            modern web development. It was built to solve the fragmentation of finding good tools
+            and resources in a rapidly evolving ecosystem.
           </p>
         </div>
       </section>
@@ -63,9 +63,9 @@ export default function AboutPage() {
             <div className="border-border/50 flex gap-6 border-t-2 pt-12">
               <span className="font-bold">03</span>
               <p>
-                <strong>100% Open Source.</strong> The internet was built on open knowledge. The
-                entire source code for Syntax Stash, along with its curated database of resources,
-                is completely open for anyone to explore, fork, or contribute to.
+                <strong>Hand-picked, not aggregated.</strong> Every tool and resource in the stash
+                is reviewed and selected by hand. It is a focused, curated library — nothing more,
+                and nothing that doesn&apos;t earn its place.
               </p>
             </div>
           </div>

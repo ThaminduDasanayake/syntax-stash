@@ -16,7 +16,7 @@
     "diff-viewer",
     "curated-resources"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

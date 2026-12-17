@@ -7,7 +7,7 @@ export const siteConfig = {
   },
   backgroundColor: "#f5f1e5",
   description:
-    "A curated, open-source stash of developer tools, utilities, generators, and resources for modern web development.",
+    "A curated stash of developer tools, utilities, generators, and resources for modern web development.",
   keywords: [
     "code snippets",
     "converters",

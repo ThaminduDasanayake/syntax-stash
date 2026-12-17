@@ -7,7 +7,7 @@ import { siteConfig } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Terms of Service",
   alternates: { canonical: "/terms" },
-  description: `Terms of service, usage guidelines, open-source license, and legal disclaimers for ${siteConfig.name}.`,
+  description: `Terms of service, usage guidelines, intellectual property notices, and legal disclaimers for ${siteConfig.name}.`,
 };
 
 export default function TermsOfServicePage() {
@@ -73,8 +73,8 @@ export default function TermsOfServicePage() {
             </div>
             <div className="text-muted-foreground space-y-3 pl-10 font-mono text-sm leading-relaxed">
               <p>
-                Syntax Stash is provided to foster developer productivity and open knowledge
-                sharing. You agree not to use the service for:
+                Syntax Stash is provided as a curated library to support developer productivity. You
+                agree not to use the service for:
               </p>
               <ul className="list-disc space-y-1.5 pl-5">
                 <li>Submitting fraudulent, deceptive, malicious, phishing, or scam links</li>
@@ -161,16 +161,10 @@ export default function TermsOfServicePage() {
             </div>
             <div className="text-muted-foreground space-y-3 pl-10 font-mono text-sm leading-relaxed">
               <p>
-                The Syntax Stash source code is open-source under the MIT license available on{" "}
-                <a
-                  href={siteConfig.links.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:text-foreground underline"
-                >
-                  GitHub
-                </a>
-                .
+                All content, design, branding, and source code of Syntax Stash are the proprietary
+                property of {siteConfig.author.name} unless otherwise stated. You may not copy,
+                reproduce, distribute, or create derivative works from the site or its source code
+                without prior written permission.
               </p>
               <p>
                 All third-party product names, logos, brands, and registered trademarks displayed on
@@ -192,8 +186,8 @@ export default function TermsOfServicePage() {
             </div>
             <div className="text-muted-foreground space-y-3 pl-10 font-mono text-sm leading-relaxed">
               <p>
-                To the maximum extent permitted by applicable law, the maintainers and contributors
-                of Syntax Stash shall not be liable for any direct, indirect, incidental, special,
+                To the maximum extent permitted by applicable law, {siteConfig.name} and its
+                operator shall not be liable for any direct, indirect, incidental, special,
                 consequential, or exemplary damages resulting from:
               </p>
               <ul className="list-disc space-y-1.5 pl-5">
@@ -218,9 +212,9 @@ export default function TermsOfServicePage() {
             </div>
             <div className="text-muted-foreground space-y-4 pl-10 font-mono text-sm leading-relaxed">
               <p>
-                Syntax Stash deeply respects intellectual property rights, creator ownership, and
-                open-source community etiquette. If you are a tool creator, software maintainer,
-                copyright owner, or legal representative and wish to:
+                Syntax Stash deeply respects intellectual property rights and creator ownership. If
+                you are a tool creator, software maintainer, copyright owner, or legal
+                representative and wish to:
               </p>
               <ul className="list-disc space-y-1.5 pl-5">
                 <li>Remove your project, tool, or website from our directory</li>
