@@ -1,6 +1,11 @@
 "use client";
 
-import { PencilSimpleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import {
+  BookmarkSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -15,22 +20,26 @@ import { PingButton } from "../shared/ping-button";
 import { HEALTH_STATUS_CONFIG, ResourceItem } from "../shared/types";
 
 interface ResourceCardProps {
+  isBookmarked?: boolean;
   isCheckingHealth?: boolean;
   isWorking?: boolean;
   onCheckHealth?: () => void;
   onDelete: () => void;
   onEdit: () => void;
   onPreview?: () => void;
+  onToggleBookmark?: () => void;
   resource: ResourceItem;
 }
 
 export function ResourceCard({
+  isBookmarked = false,
   isCheckingHealth = false,
   isWorking = false,
   onCheckHealth,
   onDelete,
   onEdit,
   onPreview,
+  onToggleBookmark,
   resource: res,
 }: ResourceCardProps) {
   const hasNoOg = !res.ogImage || !res.ogImage.trim();
@@ -323,16 +332,44 @@ export function ResourceCard({
         </div>
       )}
 
-      {/* Docked Action Bar: 1 Line with 3 Proper Buttons */}
-      <div className="border-line bg-surface/80 border-t p-2.5 font-mono text-[11px]">
-        <div className="grid grid-cols-3 gap-2">
+      {/* Docked Action Bar: 1 Line with 4 Proper Buttons */}
+      <div className="border-line bg-surface/80 border-t p-2 font-mono text-[10px]">
+        <div className="grid grid-cols-4 gap-1">
           <CopyButton
             textToCopy={() => JSON.stringify(res, null, 2)}
             labelName="JSON"
             size="sm"
             variant="outline"
-            className="border-line hover:bg-surface h-8 w-full gap-1.5 px-2 text-[11px] font-bold uppercase"
+            className="border-line hover:bg-surface h-8 w-full gap-1 px-1 text-[10px] font-bold uppercase"
           />
+
+          {onToggleBookmark && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleBookmark();
+              }}
+              disabled={isWorking}
+              aria-label={isBookmarked ? "Remove from saved resources" : "Save to my stash"}
+              aria-pressed={isBookmarked}
+              title={isBookmarked ? "Remove from saved resources" : "Save to my stash"}
+              className={cn(
+                "h-8 w-full gap-1 px-1 text-[10px] font-bold uppercase",
+                isBookmarked
+                  ? "border-primary/60 bg-primary/15 text-primary hover:border-primary hover:bg-primary/25"
+                  : "border-line hover:bg-surface",
+              )}
+            >
+              <BookmarkSimpleIcon
+                weight={isBookmarked ? "fill" : "bold"}
+                className="size-3 shrink-0"
+              />
+              <span>{isBookmarked ? "Saved" : "Save"}</span>
+            </Button>
+          )}
 
           <Button
             size="sm"
@@ -342,9 +379,9 @@ export function ResourceCard({
               onEdit();
             }}
             disabled={isWorking}
-            className="border-line hover:bg-surface h-8 w-full gap-1.5 px-2 text-[11px] font-bold uppercase"
+            className="border-line hover:bg-surface h-8 w-full gap-1 px-1 text-[10px] font-bold uppercase"
           >
-            <PencilSimpleIcon className="size-3.5" />
+            <PencilSimpleIcon className="size-3 shrink-0" />
             <span>Edit</span>
           </Button>
 
@@ -356,9 +393,9 @@ export function ResourceCard({
               onDelete();
             }}
             disabled={isWorking}
-            className="border-line hover:bg-destructive/10 text-muted-foreground hover:text-destructive hover:border-destructive/40 h-8 w-full gap-1.5 px-2 text-[11px] font-bold uppercase"
+            className="border-line hover:bg-destructive/10 text-muted-foreground hover:text-destructive hover:border-destructive/40 h-8 w-full gap-1 px-1 text-[10px] font-bold uppercase"
           >
-            <TrashIcon className="size-3.5" />
+            <TrashIcon className="size-3 shrink-0" />
             <span>Delete</span>
           </Button>
         </div>

@@ -3,7 +3,7 @@
 import { ArrowsClockwiseIcon, ArrowSquareOutIcon, UserCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AuthorDialog } from "@/components/admin/authors/author-dialog";
@@ -59,6 +59,7 @@ function AuthorsManagerContent({ initialAuthors = [] }: AuthorsManagerProps) {
   const [sortBy, setSortBy] = useState<string>("resources-desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
 
   // Dialog states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -266,142 +267,156 @@ function AuthorsManagerContent({ initialAuthors = [] }: AuthorsManagerProps) {
       />
 
       {/* Authors Table */}
-      <div className="border-line bg-surface/30 overflow-hidden rounded-lg border-[1.5px] font-mono text-xs shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line bg-surface/60 hover:bg-surface/60">
-              <TableHead className="text-foreground font-bold uppercase">Author</TableHead>
-              <TableHead className="text-foreground font-bold uppercase">Slug</TableHead>
-              <TableHead className="text-foreground font-bold uppercase">
-                Profiles & Links
-              </TableHead>
-              <TableHead className="text-foreground text-center font-bold uppercase">
-                Assigned Resources
-              </TableHead>
-              <TableHead className="text-foreground text-right font-bold uppercase">
-                Actions
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedAuthors.length > 0 ? (
-              paginatedAuthors.map((authorItem) => (
-                <TableRow key={authorItem.id} className="border-line hover:bg-surface/50">
-                  {/* Name & Avatar */}
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2.5">
-                      <div className="bg-primary/10 text-primary border-line flex size-8 shrink-0 items-center justify-center rounded-full border-[1.5px] text-xs font-bold uppercase">
-                        {authorItem.name.slice(0, 2)}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-foreground font-bold">{authorItem.name}</span>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Link
-                                href={`/authors/${authorItem.slug}`}
-                                target="_blank"
-                                className="text-muted-foreground hover:text-primary transition-colors"
-                              >
-                                <ArrowSquareOutIcon className="size-3.5" />
-                              </Link>
-                            </TooltipTrigger>
-                            <TooltipContent side="top">
-                              <p>View public author directory</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  {/* Slug */}
-                  <TableCell className="text-muted-foreground">
-                    <code className="bg-paper border-line rounded border-[1.5px] px-1.5 py-0.5 text-[11px]">
-                      {authorItem.slug}
-                    </code>
-                  </TableCell>
-
-                  {/* Social Links */}
-                  <TableCell>
-                    <AuthorSocialLinks
-                      links={authorItem}
-                      size="xs"
-                      variant="outline"
-                      detailedTooltip
-                      emptyFallback={
-                        <span className="text-muted-foreground text-[11px]">No links</span>
-                      }
-                    />
-                  </TableCell>
-
-                  {/* Assigned Resources */}
-                  <TableCell className="text-center">
-                    <Badge
-                      variant={authorItem.resourceCount > 0 ? "default" : "secondary"}
-                      className="font-mono text-[10px]"
-                    >
-                      {authorItem.resourceCount}{" "}
-                      {authorItem.resourceCount === 1 ? "resource" : "resources"}
-                    </Badge>
-                  </TableCell>
-
-                  {/* Actions */}
-                  <TableCell className="text-right">
-                    <TableRowActions
-                      copyJsonText={() => JSON.stringify(authorItem, null, 2)}
-                      copyJsonTitle={`Copy JSON for ${authorItem.name}`}
-                      onEdit={() => handleOpenEdit(authorItem)}
-                      onDelete={() => setDeletingAuthor(authorItem)}
-                      editTitle={`Edit ${authorItem.name}`}
-                      deleteTitle={`Delete ${authorItem.name}`}
-                      deleteDisabled={authorItem.resourceCount > 0}
-                      deleteDisabledReason={`Cannot delete "${authorItem.name}". It is assigned to ${authorItem.resourceCount} resource(s).`}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="p-0">
-                  <EmptyState
-                    variant="table"
-                    icon={<UserCircleIcon className="size-6" />}
-                    title="No Authors Found"
-                    description={
-                      searchQuery
-                        ? `No authors match "${searchQuery}". Try a different term or clear the filter.`
-                        : "No authors registered in the database yet."
-                    }
-                    action={
-                      searchQuery ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSearchQuery("")}
-                          className="text-xs uppercase"
-                        >
-                          Clear Search
-                        </Button>
-                      ) : (
-                        <AddButton onClick={handleOpenCreate}>Add Author</AddButton>
-                      )
-                    }
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-
-        {/* Pagination Controls */}
+      <div ref={resultsTopRef} tabIndex={-1} className="scroll-mt-24 outline-none">
         <Pagination
+          variant="compact"
           currentPage={currentPage}
           totalPages={totalPages}
           totalItems={filteredAndSortedAuthors.length}
           itemsPerPage={ITEMS_PER_PAGE}
           onPageChange={setCurrentPage}
+          scrollTargetRef={resultsTopRef}
+          className="mb-3"
         />
+
+        <div className="border-line bg-surface/30 overflow-hidden rounded-lg border-[1.5px] font-mono text-xs shadow-sm">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-line bg-surface/60 hover:bg-surface/60">
+                <TableHead className="text-foreground font-bold uppercase">Author</TableHead>
+                <TableHead className="text-foreground font-bold uppercase">Slug</TableHead>
+                <TableHead className="text-foreground font-bold uppercase">
+                  Profiles & Links
+                </TableHead>
+                <TableHead className="text-foreground text-center font-bold uppercase">
+                  Assigned Resources
+                </TableHead>
+                <TableHead className="text-foreground text-right font-bold uppercase">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedAuthors.length > 0 ? (
+                paginatedAuthors.map((authorItem) => (
+                  <TableRow key={authorItem.id} className="border-line hover:bg-surface/50">
+                    {/* Name & Avatar */}
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2.5">
+                        <div className="bg-primary/10 text-primary border-line flex size-8 shrink-0 items-center justify-center rounded-full border-[1.5px] text-xs font-bold uppercase">
+                          {authorItem.name.slice(0, 2)}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-foreground font-bold">{authorItem.name}</span>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Link
+                                  href={`/authors/${authorItem.slug}`}
+                                  target="_blank"
+                                  className="text-muted-foreground hover:text-primary transition-colors"
+                                >
+                                  <ArrowSquareOutIcon className="size-3.5" />
+                                </Link>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                <p>View public author directory</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    {/* Slug */}
+                    <TableCell className="text-muted-foreground">
+                      <code className="bg-paper border-line rounded border-[1.5px] px-1.5 py-0.5 text-[11px]">
+                        {authorItem.slug}
+                      </code>
+                    </TableCell>
+
+                    {/* Social Links */}
+                    <TableCell>
+                      <AuthorSocialLinks
+                        links={authorItem}
+                        size="xs"
+                        variant="outline"
+                        detailedTooltip
+                        emptyFallback={
+                          <span className="text-muted-foreground text-[11px]">No links</span>
+                        }
+                      />
+                    </TableCell>
+
+                    {/* Assigned Resources */}
+                    <TableCell className="text-center">
+                      <Badge
+                        variant={authorItem.resourceCount > 0 ? "default" : "secondary"}
+                        className="font-mono text-[10px]"
+                      >
+                        {authorItem.resourceCount}{" "}
+                        {authorItem.resourceCount === 1 ? "resource" : "resources"}
+                      </Badge>
+                    </TableCell>
+
+                    {/* Actions */}
+                    <TableCell className="text-right">
+                      <TableRowActions
+                        copyJsonText={() => JSON.stringify(authorItem, null, 2)}
+                        copyJsonTitle={`Copy JSON for ${authorItem.name}`}
+                        onEdit={() => handleOpenEdit(authorItem)}
+                        onDelete={() => setDeletingAuthor(authorItem)}
+                        editTitle={`Edit ${authorItem.name}`}
+                        deleteTitle={`Delete ${authorItem.name}`}
+                        deleteDisabled={authorItem.resourceCount > 0}
+                        deleteDisabledReason={`Cannot delete "${authorItem.name}". It is assigned to ${authorItem.resourceCount} resource(s).`}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="p-0">
+                    <EmptyState
+                      variant="table"
+                      icon={<UserCircleIcon className="size-6" />}
+                      title="No Authors Found"
+                      description={
+                        searchQuery
+                          ? `No authors match "${searchQuery}". Try a different term or clear the filter.`
+                          : "No authors registered in the database yet."
+                      }
+                      action={
+                        searchQuery ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSearchQuery("")}
+                            className="text-xs uppercase"
+                          >
+                            Clear Search
+                          </Button>
+                        ) : (
+                          <AddButton onClick={handleOpenCreate}>Add Author</AddButton>
+                        )
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+
+          {/* Pagination Controls */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredAndSortedAuthors.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            onPageChange={setCurrentPage}
+            scrollTargetRef={resultsTopRef}
+          />
+        </div>
       </div>
 
       {/* Create / Edit Author Modal */}

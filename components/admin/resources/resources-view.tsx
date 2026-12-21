@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FluidSearch } from "@/components/ui/fluid-search";
 import { SelectBar, type SelectBarItem } from "@/components/ui/select-bar";
 import { SelectField } from "@/components/ui/select-field";
+import { useBookmarks } from "@/hooks/use-bookmarks";
 import { useCategories } from "@/hooks/use-categories";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,7 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
   const paramQ = searchParams.get("q") || "";
 
   const { categories } = useCategories();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
   const [resources, setResources] = useState<ResourceItem[]>(initialResources);
   const [searchQuery, setSearchQuery] = useState(paramQ);
   const [selectedCategory, setSelectedCategory] = useState<string>(paramCategory);
@@ -67,6 +69,7 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
   const [currentPage, setCurrentPage] = useState(paramPage);
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
 
   // Sync resources if server props change (e.g. after router.refresh() on return from edit/create)
   useEffect(() => {
@@ -302,6 +305,31 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
 
     return options;
   }, [healthFilter, missingStats, urlHealthStats]);
+
+  // Save / unsave resource to admin's personal stash (bookmarks)
+  const handleToggleBookmark = useCallback(
+    async (item: ResourceItem) => {
+      const wasBookmarked = isBookmarked(item.id);
+      const success = await toggleBookmark(item.id);
+
+      if (!success) {
+        toast.error("Failed to update saved resources.");
+        return;
+      }
+
+      toast.success(
+        wasBookmarked
+          ? `"${item.title}" removed from saved resources.`
+          : `"${item.title}" saved to your stash.`,
+      );
+    },
+    [isBookmarked, toggleBookmark],
+  );
+
+  const isResourceBookmarked = useCallback(
+    (item: ResourceItem) => isBookmarked(item.id),
+    [isBookmarked],
+  );
 
   // Live URL Diagnostic Handler
   const handleCheckHealth = useCallback(async (item: ResourceItem) => {
@@ -684,7 +712,17 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
       />
       {/* Main Catalog Display: Cards vs Text Data Table */}
       {paginatedResources.length > 0 ? (
-        <div className="space-y-4">
+        <div ref={resultsTopRef} tabIndex={-1} className="scroll-mt-24 space-y-4 outline-none">
+          <Pagination
+            variant="compact"
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredAndSortedResources.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={handlePageChange}
+            scrollTargetRef={resultsTopRef}
+          />
+
           {viewMode === "cards" ? (
             /* Visual Cards Mode (24 per page, 4 per row matching public site) */
             <div className="card-grid">
@@ -692,6 +730,8 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
                 <ResourceCard
                   key={item.id}
                   resource={item}
+                  isBookmarked={isBookmarked(item.id)}
+                  onToggleBookmark={() => handleToggleBookmark(item)}
                   onPreview={() => setPreviewResource(item)}
                   onEdit={() =>
                     router.push(
@@ -711,6 +751,8 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
             /* Text-Only Data Table Mode (50 per page, zero images requested) */
             <ResourceTable
               resources={paginatedResources}
+              isBookmarked={isResourceBookmarked}
+              onToggleBookmark={handleToggleBookmark}
               onPreview={(item) => setPreviewResource(item)}
               onEdit={(item) =>
                 router.push(
@@ -726,13 +768,14 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
             />
           )}
 
-          {/* Pagination Controls */}
+          {/* Bottom Pagination Controls */}
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={filteredAndSortedResources.length}
             itemsPerPage={itemsPerPage}
             onPageChange={handlePageChange}
+            scrollTargetRef={resultsTopRef}
             className="border-line flex flex-wrap items-center justify-between gap-3 border-t bg-transparent p-0 pt-4 font-mono text-xs"
           />
         </div>
