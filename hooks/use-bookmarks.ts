@@ -88,9 +88,9 @@ export function useBookmarks() {
     [bookmarkedSet],
   );
 
-  const toggleBookmark = useCallback(async (target: Resource | string) => {
+  const toggleBookmark = useCallback(async (target: Resource | string): Promise<boolean> => {
     const id = getResourceId(target);
-    if (!id) return;
+    if (!id) return false;
 
     // Optimistic UI update
     const currentSet = new Set(cachedBookmarks);
@@ -114,13 +114,15 @@ export function useBookmarks() {
           cachedBookmarks = data.bookmarks;
           notifySubscribers();
         }
-      } else {
-        // Revert if unauthorized or failed
-        fetchCloudBookmarks();
+        return true;
       }
+      // Revert if unauthorized or failed
+      fetchCloudBookmarks();
+      return false;
     } catch (e) {
       console.error("Failed to sync bookmark to cloud", e);
       fetchCloudBookmarks();
+      return false;
     }
   }, []);
 

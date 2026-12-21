@@ -2,6 +2,7 @@
 
 import {
   ArrowElbowDownRightIcon,
+  BookmarkSimpleIcon,
   EyeIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthors } from "@/hooks/use-authors";
-import { parseAuthors, slugifyAuthor } from "@/lib/utils";
+import { cn, parseAuthors, slugifyAuthor } from "@/lib/utils";
 import { AuthorLinks } from "@/types";
 
 import { PingButton } from "../shared/ping-button";
@@ -62,21 +63,25 @@ function resolveAuthorLinks(
 
 export interface ResourceTableProps {
   checkingHealthId?: string | null;
+  isBookmarked?: (item: ResourceItem) => boolean;
   isWorking?: boolean;
   onCheckHealth?: (item: ResourceItem) => void;
   onDelete: (item: ResourceItem) => void;
   onEdit: (item: ResourceItem) => void;
   onPreview: (item: ResourceItem) => void;
+  onToggleBookmark?: (item: ResourceItem) => void;
   resources: ResourceItem[];
 }
 
 export function ResourceTable({
   checkingHealthId,
+  isBookmarked,
   isWorking = false,
   onCheckHealth,
   onDelete,
   onEdit,
   onPreview,
+  onToggleBookmark,
   resources,
 }: ResourceTableProps) {
   const { authors } = useAuthors();
@@ -112,6 +117,7 @@ export function ResourceTable({
         <TableBody className="divide-line divide-y">
           {resources.map((item) => {
             const parsedAuthors = parseAuthors(item.authorName);
+            const bookmarked = isBookmarked?.(item) ?? false;
 
             const allTags = item.tags
               ? item.tags
@@ -358,6 +364,35 @@ export function ResourceTable({
                         <p>Open</p>
                       </TooltipContent>
                     </Tooltip>
+
+                    {onToggleBookmark && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => onToggleBookmark(item)}
+                            disabled={isWorking}
+                            aria-label={bookmarked ? "Remove bookmark" : "Save bookmark"}
+                            aria-pressed={bookmarked}
+                            className={cn(
+                              "size-7 p-0",
+                              bookmarked
+                                ? "text-primary hover:bg-primary/10"
+                                : "text-muted-foreground hover:bg-surface hover:text-foreground",
+                            )}
+                          >
+                            <BookmarkSimpleIcon
+                              weight={bookmarked ? "fill" : "bold"}
+                              className="size-3.5"
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">
+                          <p>{bookmarked ? "Remove bookmark" : "Save to my stash"}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
 
                     <Tooltip>
                       <TooltipTrigger asChild>

@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FluidSearch } from "@/components/ui/fluid-search";
 import { SelectBar, type SelectBarItem } from "@/components/ui/select-bar";
 import { SelectField } from "@/components/ui/select-field";
+import { useBookmarks } from "@/hooks/use-bookmarks";
 import { useCategories } from "@/hooks/use-categories";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,7 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
   const paramQ = searchParams.get("q") || "";
 
   const { categories } = useCategories();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
   const [resources, setResources] = useState<ResourceItem[]>(initialResources);
   const [searchQuery, setSearchQuery] = useState(paramQ);
   const [selectedCategory, setSelectedCategory] = useState<string>(paramCategory);
@@ -302,6 +304,31 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
 
     return options;
   }, [healthFilter, missingStats, urlHealthStats]);
+
+  // Save / unsave resource to admin's personal stash (bookmarks)
+  const handleToggleBookmark = useCallback(
+    async (item: ResourceItem) => {
+      const wasBookmarked = isBookmarked(item.id);
+      const success = await toggleBookmark(item.id);
+
+      if (!success) {
+        toast.error("Failed to update saved resources.");
+        return;
+      }
+
+      toast.success(
+        wasBookmarked
+          ? `"${item.title}" removed from saved resources.`
+          : `"${item.title}" saved to your stash.`,
+      );
+    },
+    [isBookmarked, toggleBookmark],
+  );
+
+  const isResourceBookmarked = useCallback(
+    (item: ResourceItem) => isBookmarked(item.id),
+    [isBookmarked],
+  );
 
   // Live URL Diagnostic Handler
   const handleCheckHealth = useCallback(async (item: ResourceItem) => {
@@ -692,6 +719,8 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
                 <ResourceCard
                   key={item.id}
                   resource={item}
+                  isBookmarked={isBookmarked(item.id)}
+                  onToggleBookmark={() => handleToggleBookmark(item)}
                   onPreview={() => setPreviewResource(item)}
                   onEdit={() =>
                     router.push(
@@ -711,6 +740,8 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
             /* Text-Only Data Table Mode (50 per page, zero images requested) */
             <ResourceTable
               resources={paginatedResources}
+              isBookmarked={isResourceBookmarked}
+              onToggleBookmark={handleToggleBookmark}
               onPreview={(item) => setPreviewResource(item)}
               onEdit={(item) =>
                 router.push(
