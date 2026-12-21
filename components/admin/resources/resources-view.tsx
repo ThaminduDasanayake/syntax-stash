@@ -69,6 +69,7 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
   const [currentPage, setCurrentPage] = useState(paramPage);
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
 
   // Sync resources if server props change (e.g. after router.refresh() on return from edit/create)
   useEffect(() => {
@@ -711,7 +712,17 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
       />
       {/* Main Catalog Display: Cards vs Text Data Table */}
       {paginatedResources.length > 0 ? (
-        <div className="space-y-4">
+        <div ref={resultsTopRef} tabIndex={-1} className="scroll-mt-24 space-y-4 outline-none">
+          <Pagination
+            variant="compact"
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredAndSortedResources.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={handlePageChange}
+            scrollTargetRef={resultsTopRef}
+          />
+
           {viewMode === "cards" ? (
             /* Visual Cards Mode (24 per page, 4 per row matching public site) */
             <div className="card-grid">
@@ -757,13 +768,14 @@ function ResourcesViewContent({ initialResources = [] }: ResourcesViewProps) {
             />
           )}
 
-          {/* Pagination Controls */}
+          {/* Bottom Pagination Controls */}
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={filteredAndSortedResources.length}
             itemsPerPage={itemsPerPage}
             onPageChange={handlePageChange}
+            scrollTargetRef={resultsTopRef}
             className="border-line flex flex-wrap items-center justify-between gap-3 border-t bg-transparent p-0 pt-4 font-mono text-xs"
           />
         </div>
