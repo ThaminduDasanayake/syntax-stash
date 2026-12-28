@@ -162,12 +162,15 @@ export interface LatestResourceUpdate {
 }
 
 export interface LatestResourceResult {
+  items: LatestResourceUpdate[];
   latest: LatestResourceUpdate | null;
   total: number;
 }
 
+const LATEST_RESOURCE_LIMIT = 3;
+
 /**
- * Fetches the newest resource by createdAt and the total resource count.
+ * Fetches the newest resources by createdAt and the total resource count.
  * Cache Tag: "resources" — invalidated alongside the main resource cache.
  */
 export const getLatestResource = unstable_cache(
@@ -185,23 +188,22 @@ export const getLatestResource = unstable_cache(
         .from(resource)
         .leftJoin(category, eq(resource.categoryId, category.id))
         .orderBy(desc(resource.createdAt), desc(resource.id))
-        .limit(1),
+        .limit(LATEST_RESOURCE_LIMIT),
       db.select({ total: count() }).from(resource),
     ]);
 
-    const latestRow = rows[0];
+    const items: LatestResourceUpdate[] = rows.map((row) => ({
+      title: row.title,
+      category: row.categoryName || "Resources",
+      favicon: row.favicon || null,
+      ogImage: row.ogImage || null,
+      ogImageBg: row.ogImageBg || null,
+      url: row.url,
+    }));
 
     return {
-      latest: latestRow
-        ? {
-            title: latestRow.title,
-            category: latestRow.categoryName || "Resources",
-            favicon: latestRow.favicon || null,
-            ogImage: latestRow.ogImage || null,
-            ogImageBg: latestRow.ogImageBg || null,
-            url: latestRow.url,
-          }
-        : null,
+      items,
+      latest: items[0] ?? null,
       total: Number(totals[0]?.total ?? 0),
     };
   },

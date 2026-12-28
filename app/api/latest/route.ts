@@ -4,10 +4,11 @@ import { getLatestResource } from "@/lib/resources";
 
 export async function GET() {
   try {
-    const { latest, total } = await getLatestResource();
+    const { items, latest, total } = await getLatestResource();
 
     return NextResponse.json(
       {
+        items,
         latest,
         project: "Syntax Stash",
         total,
