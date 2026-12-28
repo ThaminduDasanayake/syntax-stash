@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
@@ -150,6 +150,66 @@ export const getAllResources = cache(
       tags: ["resources"],
     },
   ),
+);
+
+export interface LatestResourceUpdate {
+  category: string;
+  favicon: string | null;
+  ogImage: string | null;
+  ogImageBg: string | null;
+  title: string;
+  url: string;
+}
+
+export interface LatestResourceResult {
+  latest: LatestResourceUpdate | null;
+  total: number;
+}
+
+/**
+ * Fetches the newest resource by createdAt and the total resource count.
+ * Cache Tag: "resources" — invalidated alongside the main resource cache.
+ */
+export const getLatestResource = unstable_cache(
+  async (): Promise<LatestResourceResult> => {
+    const [rows, totals] = await Promise.all([
+      db
+        .select({
+          title: resource.title,
+          categoryName: category.name,
+          favicon: resource.favicon,
+          ogImage: resource.ogImage,
+          ogImageBg: resource.ogImageBg,
+          url: resource.url,
+        })
+        .from(resource)
+        .leftJoin(category, eq(resource.categoryId, category.id))
+        .orderBy(desc(resource.createdAt), desc(resource.id))
+        .limit(1),
+      db.select({ total: count() }).from(resource),
+    ]);
+
+    const latestRow = rows[0];
+
+    return {
+      latest: latestRow
+        ? {
+            title: latestRow.title,
+            category: latestRow.categoryName || "Resources",
+            favicon: latestRow.favicon || null,
+            ogImage: latestRow.ogImage || null,
+            ogImageBg: latestRow.ogImageBg || null,
+            url: latestRow.url,
+          }
+        : null,
+      total: Number(totals[0]?.total ?? 0),
+    };
+  },
+  ["latest-resource-cache"],
+  {
+    revalidate: 604800, // 7 days fallback TTL (on-demand revalidated via tags)
+    tags: ["resources"],
+  },
 );
 
 /**
