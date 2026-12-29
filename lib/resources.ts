@@ -12,6 +12,7 @@ import {
   resourceTag,
   tag,
 } from "@/lib/db/schema";
+import { getResourceShareUrl } from "@/lib/resource-links";
 import { AuthorLinks, Resource } from "@/types";
 
 /**
@@ -153,8 +154,10 @@ export const getAllResources = cache(
 );
 
 export interface LatestResourceUpdate {
+  appUrl: string;
   category: string;
   favicon: string | null;
+  id: string;
   ogImage: string | null;
   ogImageBg: string | null;
   title: string;
@@ -167,7 +170,7 @@ export interface LatestResourceResult {
   total: number;
 }
 
-const LATEST_RESOURCE_LIMIT = 3;
+const LATEST_RESOURCE_LIMIT = 5;
 
 /**
  * Fetches the newest resources by createdAt and the total resource count.
@@ -178,6 +181,7 @@ export const getLatestResource = unstable_cache(
     const [rows, totals] = await Promise.all([
       db
         .select({
+          id: resource.id,
           title: resource.title,
           categoryName: category.name,
           favicon: resource.favicon,
@@ -193,7 +197,9 @@ export const getLatestResource = unstable_cache(
     ]);
 
     const items: LatestResourceUpdate[] = rows.map((row) => ({
+      id: row.id,
       title: row.title,
+      appUrl: getResourceShareUrl({ id: row.id }),
       category: row.categoryName || "Resources",
       favicon: row.favicon || null,
       ogImage: row.ogImage || null,
