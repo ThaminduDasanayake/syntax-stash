@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 
 import FloatingFilterDock, {
   SortOption,
@@ -29,6 +30,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import { getGitHubStars } from "@/lib/github";
+import { RESOURCE_DIALOG_HISTORY_FLAG, RESOURCE_QUERY_PARAM } from "@/lib/resource-links";
 import { getResourceId } from "@/lib/utils";
 import { isResource, Resource, StashItem } from "@/types";
 
@@ -67,9 +69,11 @@ interface FilterParams {
 function FilterUrlSync({
   initialCategory,
   onParamsChange,
+  onResourceParamChange,
 }: {
   initialCategory?: string;
   onParamsChange: (params: FilterParams) => void;
+  onResourceParamChange: (resourceId: string | null) => void;
 }) {
   const searchParams = useSearchParams();
 
@@ -84,9 +88,11 @@ function FilterUrlSync({
     const sort: SortOption =
       sortParam && USER_SORT_OPTIONS.some((o) => o.value === sortParam) ? sortParam : "default";
     const q = searchParams.get("q") || "";
+    const resourceId = searchParams.get(RESOURCE_QUERY_PARAM);
 
     onParamsChange({ category, mode, q, saved, sort, tags });
-  }, [initialCategory, onParamsChange, searchParams]);
+    onResourceParamChange(resourceId);
+  }, [initialCategory, onParamsChange, onResourceParamChange, searchParams]);
 
   return null;
 }
@@ -127,6 +133,7 @@ export function FilterSection({
   const pathname = usePathname();
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const resourceNotFoundToastRef = useRef<string | null>(null);
 
   const [visibleLimit, setVisibleLimit] = useState(BATCH_SIZE);
   const [activeDialogResource, setActiveDialogResource] = useState<Resource | null>(null);
@@ -152,6 +159,99 @@ export function FilterSection({
     setActiveSort(params.sort);
     setSearchQuery(params.q);
   }, []);
+
+  const updateResourceUrl = useCallback(
+    (resourceId: string | null, mode: "push" | "replace" = "replace") => {
+      if (typeof window === "undefined") return;
+
+      const params = new URLSearchParams(window.location.search);
+      if (resourceId) {
+        params.set(RESOURCE_QUERY_PARAM, resourceId);
+      } else {
+        params.delete(RESOURCE_QUERY_PARAM);
+      }
+
+      const queryString = params.toString();
+      const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      const currentState = (window.history.state ?? {}) as Record<string, unknown>;
+      const nextState: Record<string, unknown> = { ...currentState };
+
+      if (!resourceId) {
+        delete nextState[RESOURCE_DIALOG_HISTORY_FLAG];
+      } else if (mode === "push") {
+        nextState[RESOURCE_DIALOG_HISTORY_FLAG] = true;
+      }
+
+      if (mode === "push") {
+        window.history.pushState(nextState, "", nextUrl);
+      } else {
+        window.history.replaceState(nextState, "", nextUrl);
+      }
+    },
+    [pathname],
+  );
+
+  const handleResourceParamChange = useCallback(
+    (resourceId: string | null) => {
+      if (!resourceId) {
+        setActiveDialogResource(null);
+        setDialogOriginRect(null);
+        return;
+      }
+
+      const match = allResourceItems.find((item) => getResourceId(item) === resourceId);
+      if (!match) {
+        setActiveDialogResource(null);
+        setDialogOriginRect(null);
+        if (resourceNotFoundToastRef.current !== resourceId) {
+          resourceNotFoundToastRef.current = resourceId;
+          toast.error("That resource is no longer available.");
+        }
+        updateResourceUrl(null, "replace");
+        return;
+      }
+
+      resourceNotFoundToastRef.current = null;
+      setActiveDialogResource((current) => {
+        if (current && getResourceId(current) === getResourceId(match)) return current;
+        return match;
+      });
+    },
+    [allResourceItems, updateResourceUrl],
+  );
+
+  const openResourceDialog = useCallback(
+    (resource: Resource, rect?: DOMRect) => {
+      setActiveDialogResource(resource);
+      setDialogOriginRect(rect ?? null);
+      updateResourceUrl(getResourceId(resource), "push");
+    },
+    [updateResourceUrl],
+  );
+
+  const closeResourceDialog = useCallback(() => {
+    setActiveDialogResource(null);
+    setDialogOriginRect(null);
+
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(RESOURCE_QUERY_PARAM)) return;
+
+    const state = window.history.state as Record<string, unknown> | null;
+    if (state?.[RESOURCE_DIALOG_HISTORY_FLAG]) {
+      window.history.back();
+    } else {
+      updateResourceUrl(null, "replace");
+    }
+  }, [updateResourceUrl]);
+
+  const handleDialogResourceNavigate = useCallback(
+    (resource: Resource) => {
+      setActiveDialogResource(resource);
+      updateResourceUrl(getResourceId(resource), "replace");
+    },
+    [updateResourceUrl],
+  );
 
   // Defer heavy list filtering so typing input response is instantaneous (0ms lag)
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -487,7 +587,11 @@ export function FilterSection({
   return (
     <>
       <Suspense fallback={null}>
-        <FilterUrlSync initialCategory={initialCategory} onParamsChange={handleUrlSync} />
+        <FilterUrlSync
+          initialCategory={initialCategory}
+          onParamsChange={handleUrlSync}
+          onResourceParamChange={handleResourceParamChange}
+        />
       </Suspense>
       <div className="card-body pb-32">
         <div className="section-inner">
@@ -650,8 +754,7 @@ export function FilterSection({
                     onTagClickAction={handleToggleTag}
                     onCardClick={(clickedItem, rect) => {
                       if (isResource(clickedItem)) {
-                        setDialogOriginRect(rect ?? null);
-                        setActiveDialogResource(clickedItem);
+                        openResourceDialog(clickedItem, rect ?? undefined);
                       }
                     }}
                   />
@@ -688,8 +791,7 @@ export function FilterSection({
                         onTagClickAction={handleToggleTag}
                         onCardClick={(clickedItem, rect) => {
                           if (isResource(clickedItem)) {
-                            setDialogOriginRect(rect ?? null);
-                            setActiveDialogResource(clickedItem);
+                            openResourceDialog(clickedItem, rect ?? undefined);
                           }
                         }}
                       />
@@ -743,20 +845,20 @@ export function FilterSection({
         open={!!activeDialogResource}
         onOpenChange={(open) => {
           if (!open) {
-            setActiveDialogResource(null);
-            setDialogOriginRect(null);
+            closeResourceDialog();
           }
         }}
       >
         {activeDialogResource && (
           <ResourceDialog
-            key={activeDialogResource.url || activeDialogResource.title}
             resource={activeDialogResource}
             originRect={dialogOriginRect}
             allResources={allResourceItems}
+            onResourceNavigateAction={handleDialogResourceNavigate}
             onTagClickAction={(tag) => {
               setActiveDialogResource(null);
               setDialogOriginRect(null);
+              updateResourceUrl(null, "replace");
               handleToggleTag(tag);
             }}
           />

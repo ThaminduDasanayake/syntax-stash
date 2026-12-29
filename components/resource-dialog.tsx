@@ -5,7 +5,9 @@ import {
   BookmarkSimpleIcon,
   CaretLeftIcon,
   CaretRightIcon,
+  CheckIcon,
   GlobeIcon,
+  ShareNetworkIcon,
   StarIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -13,6 +15,7 @@ import gsap from "gsap";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { AuthModal } from "@/components/auth-modal";
 import { AuthorSocialLinks } from "@/components/author-social-links";
@@ -23,8 +26,10 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBookmarks } from "@/hooks/use-bookmarks";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useSession } from "@/lib/auth-client";
 import { formatStarCount, getGitHubStars } from "@/lib/github";
+import { getResourceShareUrl } from "@/lib/resource-links";
 import {
   cn,
   getCategoryTheme,
@@ -37,6 +42,7 @@ import { Resource } from "@/types";
 
 export interface ResourceDialogProps {
   allResources?: Resource[];
+  onResourceNavigateAction?: (resource: Resource) => void;
   onTagClickAction?: (tag: string) => void;
   originRect?: DOMRect | null;
   resource: Resource;
@@ -44,6 +50,7 @@ export interface ResourceDialogProps {
 
 export function ResourceDialog({
   allResources,
+  onResourceNavigateAction,
   onTagClickAction,
   originRect,
   resource,
@@ -80,6 +87,10 @@ export function ResourceDialog({
     }
   }, [activeTool, resourcePool]);
 
+  useEffect(() => {
+    setActiveTool(resource);
+  }, [resource]);
+
   const currentOg = activeTool.ogImage?.trim() || "";
   const [ogState, setOgState] = useState<{ directFallback: boolean; error: boolean; url: string }>({
     directFallback: false,
@@ -114,9 +125,31 @@ export function ResourceDialog({
   });
   const { data: session } = useSession();
   const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { copied: shareCopied, copy: copyShareLink } = useCopyToClipboard();
   const bookmarked = isBookmarked(activeTool);
   const [isSaveHovered, setIsSaveHovered] = useState(false);
   const [savePopTick, setSavePopTick] = useState(0);
+
+  const handleShare = useCallback(async () => {
+    const shareUrl = getResourceShareUrl(activeTool);
+    if (!shareUrl) return;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: activeTool.title,
+          text: activeTool.subtitle || activeTool.description,
+          url: shareUrl,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    copyShareLink(shareUrl);
+    toast.success("Link copied to clipboard");
+  }, [activeTool, copyShareLink]);
 
   const measureCoords = useCallback(() => {
     if (titleAnchorRef.current && dialogContentRef.current) {
@@ -232,6 +265,7 @@ export function ResourceDialog({
     (res: Resource) => {
       setActiveTool(res);
       resetMobileHeader();
+      onResourceNavigateAction?.(res);
       if (scrollContainerRef.current) {
         scrollContainerRef.current.scrollTop = 0;
       }
@@ -242,7 +276,7 @@ export function ResourceDialog({
         resetMobileHeader();
       }, 20);
     },
-    [resetMobileHeader],
+    [onResourceNavigateAction, resetMobileHeader],
   );
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -508,6 +542,21 @@ export function ResourceDialog({
           />
         </span>
         <span className="hidden lg:inline">{bookmarked ? "Saved" : "Save"}</span>
+      </Button>
+      <Button
+        variant="secondary"
+        size="default"
+        onClick={handleShare}
+        aria-label={shareCopied ? "Link copied" : "Share resource"}
+        title={shareCopied ? "Link copied" : "Share resource"}
+        className="text-mono-2xs sm:text-mono-xs h-8 shrink-0 gap-1 px-2 sm:h-9 sm:px-3 lg:px-4"
+      >
+        {shareCopied ? (
+          <CheckIcon weight="bold" className="size-3.5 sm:size-4" />
+        ) : (
+          <ShareNetworkIcon weight="bold" className="size-3.5 sm:size-4" />
+        )}
+        <span className="hidden lg:inline">{shareCopied ? "Copied" : "Share"}</span>
       </Button>
       <ButtonGroup className="shrink-0">
         <Tooltip>
