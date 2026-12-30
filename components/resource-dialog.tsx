@@ -134,7 +134,16 @@ export function ResourceDialog({
     const shareUrl = getResourceShareUrl(activeTool);
     if (!shareUrl) return;
 
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    const isTouchDevice =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (
+      isTouchDevice &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
       try {
         await navigator.share({
           title: activeTool.title,
@@ -481,15 +490,7 @@ export function ResourceDialog({
               height={14}
               className="size-3.5 shrink-0 transition-transform group-hover:scale-105 sm:size-4"
             />
-            <span
-              className={cn(
-                "hidden",
-                !formattedStars && "inline sm:inline",
-                formattedStars && "lg:inline",
-              )}
-            >
-              GitHub
-            </span>
+            <span className={cn("hidden", !formattedStars && "inline sm:inline")}>GitHub</span>
             {formattedStars && (
               <span
                 className="text-muted-foreground group-hover:text-foreground inline-flex items-center gap-0.5 transition-colors sm:gap-1"
@@ -543,21 +544,29 @@ export function ResourceDialog({
         </span>
         <span className="hidden lg:inline">{bookmarked ? "Saved" : "Save"}</span>
       </Button>
-      <Button
-        variant="secondary"
-        size="default"
-        onClick={handleShare}
-        aria-label={shareCopied ? "Link copied" : "Share resource"}
-        title={shareCopied ? "Link copied" : "Share resource"}
-        className="text-mono-2xs sm:text-mono-xs h-8 shrink-0 gap-1 px-2 sm:h-9 sm:px-3 lg:px-4"
-      >
-        {shareCopied ? (
-          <CheckIcon weight="bold" className="size-3.5 sm:size-4" />
-        ) : (
-          <ShareNetworkIcon weight="bold" className="size-3.5 sm:size-4" />
-        )}
-        <span className="hidden lg:inline">{shareCopied ? "Copied" : "Share"}</span>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={handleShare}
+            aria-label={shareCopied ? "Link copied" : "Share resource"}
+            className={cn(
+              "size-8 sm:size-9",
+              shareCopied && "border-primary/40 bg-primary/15 text-primary hover:bg-primary/25",
+            )}
+          >
+            {shareCopied ? (
+              <CheckIcon weight="bold" className="size-3.5 sm:size-4" />
+            ) : (
+              <ShareNetworkIcon weight="bold" className="size-3.5 sm:size-4" />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          <p>{shareCopied ? "Link copied" : "Share resource"}</p>
+        </TooltipContent>
+      </Tooltip>
       <ButtonGroup className="shrink-0">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -655,13 +664,9 @@ export function ResourceDialog({
         Details and documentation for {activeTool.title} — categorized under {activeTool.category}.
       </DialogDescription>
 
-      <div
-        ref={scrollContainerRef}
-        onScroll={handleScroll}
-        className="modal-body [scrollbar-color:var(--line-2)_transparent] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track:hover]:bg-transparent"
-      >
+      <div ref={scrollContainerRef} onScroll={handleScroll} className="modal-body scrollbar-hide">
         {/* Left Side */}
-        <div className="modal-left">
+        <div className="modal-left modal-scrollbar">
           {/* Desktop Category Header */}
           <div className="modal-cat-label hidden md:flex">
             <div className="flex min-w-0 items-center gap-2">
@@ -753,10 +758,7 @@ export function ResourceDialog({
 
         {/* Right Side */}
         <div className="modal-right">
-          <div
-            ref={rightContentRef}
-            className="modal-content [scrollbar-color:var(--line-2)_transparent] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track:hover]:bg-transparent"
-          >
+          <div ref={rightContentRef} className="modal-content modal-scrollbar">
             {(() => {
               if (!currentOg || ogState.error) return null;
 
