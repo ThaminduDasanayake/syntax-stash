@@ -666,7 +666,7 @@ export function ResourceDialog({
 
       <div ref={scrollContainerRef} onScroll={handleScroll} className="modal-body scrollbar-hide">
         {/* Left Side */}
-        <div className="modal-left scrollbar-hide">
+        <div className="modal-left modal-scrollbar">
           {/* Desktop Category Header */}
           <div className="modal-cat-label hidden md:flex">
             <div className="flex min-w-0 items-center gap-2">
@@ -758,7 +758,7 @@ export function ResourceDialog({
 
         {/* Right Side */}
         <div className="modal-right">
-          <div ref={rightContentRef} className="modal-content scrollbar-hide">
+          <div ref={rightContentRef} className="modal-content modal-scrollbar">
             {(() => {
               if (!currentOg || ogState.error) return null;
 
