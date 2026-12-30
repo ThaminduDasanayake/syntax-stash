@@ -134,7 +134,16 @@ export function ResourceDialog({
     const shareUrl = getResourceShareUrl(activeTool);
     if (!shareUrl) return;
 
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    const isTouchDevice =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (
+      isTouchDevice &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
       try {
         await navigator.share({
           title: activeTool.title,
